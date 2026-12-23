@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-ssr
+*.local
+.DS_Store
+.vite
+test-results
+playwright-report
+
+# Self-hosted binary assets are reproducible with `npm run assets`.
+# Keep generated fonts/models out of git if desired; WASM is copied from node_modules.
+public/wasm
+public/models/*.task

@@ -1,0 +1,50 @@
+/* GestuMotion — Optical Bench design tokens (zero-runtime CSS Custom Properties). */
+:root {
+  /* Color palette (WCAG 2.2 AA checked, see docs/DESIGN_SYSTEM.md) */
+  --gm-bg-canvas: #111214;
+  --gm-bg-surface: #181a1e;
+  --gm-bg-elevated: #22252b;
+  --gm-border-hairline: #2c3038;
+  --gm-border-strong: #434956;
+  --gm-ink-primary: #edeff2;
+  --gm-ink-secondary: #a2aab6;
+  --gm-ink-muted: #747c8a;
+  --gm-accent-signal: #e85d3f;
+  --gm-accent-lock: #2fa89b;
+  --gm-accent-warn: #d99b26;
+  --gm-accent-error: #e05252;
+
+  /* Typography */
+  --gm-font-ui: "Space Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --gm-font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --gm-text-display: clamp(2rem, 4.2vw, 3.25rem);
+  --gm-text-h1: 1.5rem;
+  --gm-text-h2: 1.125rem;
+  --gm-text-body: 0.9375rem;
+  --gm-text-ui: 0.8125rem;
+  --gm-text-mono: 0.75rem;
+
+  /* Spacing (4px base) */
+  --gm-s1: 4px;
+  --gm-s2: 8px;
+  --gm-s3: 12px;
+  --gm-s4: 16px;
+  --gm-s5: 24px;
+  --gm-s6: 32px;
+  --gm-s7: 48px;
+
+  /* Radius — crisp optical hardware corners */
+  --gm-r-none: 0px;
+  --gm-r-sm: 4px;
+  --gm-r-md: 8px;
+
+  /* Fixed layout rails */
+  --gm-topbar-h: 48px;
+  --gm-telemetry-h: 32px;
+  --gm-inspector-w: 300px;
+
+  /* Focus */
+  --gm-focus-ring: 2px solid var(--gm-ink-primary);
+  --gm-focus-offset: 2px;
+}

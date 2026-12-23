@@ -1,0 +1,43 @@
+/* GestuMotion — Motion tokens (see docs/MOTION_DESIGN.md). */
+:root {
+  --gm-dur-instant: 80ms;
+  --gm-dur-fast: 150ms;
+  --gm-dur-base: 240ms;
+  --gm-dur-slow: 360ms;
+  --gm-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --gm-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/* Mandatory reduced motion: OS preference or explicit user toggle. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --gm-dur-instant: 0.01ms;
+    --gm-dur-fast: 0.01ms;
+    --gm-dur-base: 0.01ms;
+    --gm-dur-slow: 0.01ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-reduced-motion="true"] {
+  --gm-dur-instant: 0.01ms;
+  --gm-dur-fast: 0.01ms;
+  --gm-dur-base: 0.01ms;
+  --gm-dur-slow: 0.01ms;
+}
+
+html[data-reduced-motion="true"] *,
+html[data-reduced-motion="true"] *::before,
+html[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
