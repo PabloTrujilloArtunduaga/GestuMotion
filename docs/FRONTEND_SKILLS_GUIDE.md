@@ -38,3 +38,5 @@ npx skills add emilkowalski/skills
 
 ## 4. Fallback If a Skill Is Unavailable
 If a skill cannot be installed in a future environment, the engineer must follow the documented checklists in [DESIGN_DIRECTION.md](DESIGN_DIRECTION.md), [MOTION_DESIGN.md](MOTION_DESIGN.md), [ACCESSIBILITY.md](ACCESSIBILITY.md), and [PERFORMANCE_STRATEGY.md](PERFORMANCE_STRATEGY.md) and record explicitly that automated skill invocation was unavailable.
+
+**Phase 7 record:** `npx skills find web-quality-audit` found `addyosmani/web-quality-skills@web-quality-audit`, but no skill was installed without user approval. The upstream `web-quality-audit`, `best-practices`, and `core-web-vitals` `SKILL.md` files were read from GitHub and applied manually with Lighthouse CLI, `npm audit`, header checks, and `npm run test:production`.

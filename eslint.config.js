@@ -7,7 +7,7 @@ const BOUNDARY_MESSAGE =
 
 export default tseslint.config(
   {
-    ignores: ["dist", "public", "node_modules", "scripts"],
+    ignores: ["dist", "public", "node_modules", "scripts", ".agents", "test-results"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

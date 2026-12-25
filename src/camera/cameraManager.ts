@@ -39,7 +39,12 @@ export class CameraManager {
   /** Fired when the active track ends unexpectedly (device unplug, permission revoke). */
   onEnded: (() => void) | null = null;
 
-  constructor(private readonly preferredResolution: { width: number; height: number } = { width: 640, height: 480 }) {}
+  constructor(private preferredResolution: { width: number; height: number } = { width: 640, height: 480 }) {}
+
+  /** Sets the capture resolution used on the next start (adaptive quality). */
+  setResolution(resolution: { width: number; height: number }): void {
+    this.preferredResolution = { ...resolution };
+  }
 
   attachVideo(video: HTMLVideoElement): void {
     this.video = video;

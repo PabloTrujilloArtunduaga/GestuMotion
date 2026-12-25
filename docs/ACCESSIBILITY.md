@@ -24,3 +24,10 @@ Gesture recognition is **not** universally suitable for every disability (e.g., 
 
 ## 5. User Testing Requirement
 Before publishing any accessibility claims, validate Accessibility Mode with real users across varied motor and visual profiles (not just automated axe/Lighthouse checks).
+
+## 6. Implementation Notes (Phase 6)
+- **Accessibility Mode** lives in the Experience Gallery (`src/experiences/accessibility/AccessibilityMode.tsx`) and in a global layer (`src/accessibility/AccessibilityLayer.tsx`).
+- **Targets and focus:** `html[data-accessibility-mode="true"]` raises interactive controls to at least 44 px and uses a 3 px focus outline. The muted ink token is `#858D9B` (~5.6:1 on canvas, ~5.2:1 on surface) so small labels meet WCAG AA.
+- **Dwell:** a pure-TS `DwellTracker` (`src/accessibility/dwell.ts`) clamps the delay to 200–2000 ms, fills linearly, activates once, and locks the target until the pointer or cursor moves to another target. Manual clicks require a small pointer move before dwell re-arms.
+- **Head and hand navigation:** calibrated head yaw/pitch map to a cursor through `headAnglesToCursor` (`src/accessibility/headCursor.ts`); the index fingertip is the fallback when no head is visible.
+- **Automated checks:** `npm run test:a11y` runs `@axe-core/playwright` WCAG 2.2 AA scans across all core views, a keyboard-only flow, and a `prefers-reduced-motion` check. Real-user testing is still required before any accessibility claim is published.

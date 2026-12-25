@@ -13,7 +13,7 @@ Exact tokens for the **Optical Bench** visual system. Implement as zero-runtime 
 | `--gm-border-strong` | `#434956` | Focused inputs, active tabs | ≥ 3:1 against canvas |
 | `--gm-ink-primary` | `#EDEFF2` | Primary headings, labels, values | ~15.4:1 on canvas |
 | `--gm-ink-secondary` | `#A2AAB6` | Body copy, descriptions | ~7.6:1 on canvas |
-| `--gm-ink-muted` | `#747C8A` | Micro-labels, inactive icons (large/secondary only) | ~4.2:1 (raise to secondary for small body text) |
+| `--gm-ink-muted` | `#858D9B` | Micro-labels, inactive icons | ~5.6:1 on canvas, ~5.2:1 on surface (WCAG AA for small text) |
 | `--gm-accent-signal` | `#E85D3F` | Active gesture, primary CTA, camera-live tally | ~5.4:1 on `#111214` |
 | `--gm-accent-lock` | `#2FA89B` | High tracking confidence, calibrated/ready state | ~6.4:1 on `#111214` |
 | `--gm-accent-warn` | `#D99B26` | Low confidence, degraded FPS, caution | ~7.9:1 on `#111214` |

@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { EventLogList } from "../../components/EventLogList";
 import type { EventLogFilter } from "../../components/EventLogList";
-import { HAND_POSES, POSE_LABELS } from "../../gesture/types";
+import { ScoreSparkline } from "../../components/ScoreSparkline";
+import { FIXTURES } from "../../gesture/fixtures";
+import { DEFAULT_GESTURE_CONFIG } from "../../gesture/stateMachine";
+import { GESTURE_LABELS } from "../../gesture/types";
+import type { GestureId } from "../../gesture/types";
 import { useRuntime } from "../../state/runtimeContext";
 import { useUiStore } from "../../state/store";
 
@@ -17,12 +21,17 @@ const CONNECTIONS: Array<[number, number]> = [
 const TIPS = new Set([4, 8, 12, 16, 20]);
 const FILTERS: EventLogFilter[] = ["all", "gesture", "tracking", "system"];
 
-/** Developer Playground: live landmarks, hysteresis state table, and event log. */
+function labelFor(gestureId: string): string {
+  return GESTURE_LABELS[gestureId as GestureId] ?? gestureId;
+}
+
+/** Developer Playground: live landmarks, hysteresis sparkline, state table, fixture playback, and event log. */
 export default function Developer() {
   const runtime = useRuntime();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const handHud = useUiStore((s) => s.handHud);
+  const gestureHistory = useUiStore((s) => s.gestureHistory);
   const eventLog = useUiStore((s) => s.eventLog);
   const delegate = useUiStore((s) => s.delegate);
   const modelLoadMs = useUiStore((s) => s.modelLoadMs);
@@ -32,6 +41,8 @@ export default function Developer() {
   const [filter, setFilter] = useState<EventLogFilter>("all");
   const [paused, setPaused] = useState(false);
   const [frozenLog, setFrozenLog] = useState(() => useUiStore.getState().eventLog);
+  const [fixtureName, setFixtureName] = useState(FIXTURES[0]?.name ?? "");
+  const [playingFixture, setPlayingFixture] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -125,6 +136,16 @@ export default function Developer() {
     setPaused(!paused);
   };
 
+  const playFixture = () => {
+    if (!fixtureName) return;
+    setPlayingFixture(true);
+    void runtime.playFixture(fixtureName).finally(() => setPlayingFixture(false));
+  };
+
+  const stopFixture = () => {
+    runtime.stopFixture();
+  };
+
   const visibleLog = paused ? frozenLog : eventLog;
 
   return (
@@ -132,9 +153,30 @@ export default function Developer() {
       <section className="dev-pane" aria-label="Live landmarks">
         <div className="dev-pane__head">
           <span className="dev-pane__title">Landmarks</span>
-          <span className="gm-mono" style={{ color: "var(--gm-ink-muted)" }}>
-            21 pts
-          </span>
+          <div className="dev-fixture">
+            <select
+              className="dev-select"
+              aria-label="Synthetic fixture"
+              value={fixtureName}
+              disabled={playingFixture}
+              onChange={(event) => setFixtureName(event.target.value)}
+            >
+              {FIXTURES.map((fixture) => (
+                <option key={fixture.name} value={fixture.name}>
+                  {fixture.name}
+                </option>
+              ))}
+            </select>
+            {playingFixture ? (
+              <button type="button" className="dev-chip" onClick={stopFixture}>
+                stop
+              </button>
+            ) : (
+              <button type="button" className="dev-chip" onClick={playFixture}>
+                play
+              </button>
+            )}
+          </div>
         </div>
         <div className="dev-canvas-wrap">
           <canvas ref={canvasRef} aria-label="Live landmark canvas" />
@@ -143,6 +185,9 @@ export default function Developer() {
           <p className="dev-empty gm-mono">
             Model {delegate ?? "—"}
             {modelLoadMs !== null ? ` · load ${Math.round(modelLoadMs)} ms` : ""} · dropped {droppedFrames}
+          </p>
+          <p className="dev-empty" style={{ paddingTop: 0 }}>
+            Fixture playback feeds synthetic landmarks through the same engine without a camera.
           </p>
         </div>
       </section>
@@ -155,9 +200,15 @@ export default function Developer() {
           </span>
         </div>
         <div className="dev-pane__body">
+          <ScoreSparkline
+            points={gestureHistory}
+            enter={DEFAULT_GESTURE_CONFIG.enter}
+            exit={DEFAULT_GESTURE_CONFIG.exit}
+          />
           {handHud.length === 0 ? (
             <p className="dev-empty">
-              No hands tracked. Enable the camera on the Workspace view to inspect live scores.
+              No hands tracked. Enable the camera on the Workspace view or play a fixture to inspect
+              live scores.
             </p>
           ) : (
             <>
@@ -177,32 +228,47 @@ export default function Developer() {
                       <td>
                         <span className={`dev-state dev-state--${hand.state}`}>{hand.state}</span>
                       </td>
-                      <td>{hand.gestureId ? POSE_LABELS[hand.gestureId] : "—"}</td>
+                      <td>{hand.gestureId ? labelFor(hand.gestureId) : "—"}</td>
                       <td>{hand.score.toFixed(2)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {handHud.map((hand) => (
-                <div key={`scores-${hand.handedness}`} className="dev-scores" aria-label={`${hand.handedness} pose scores`}>
-                  {HAND_POSES.map((poseId) => {
-                    const score = hand.scores[poseId] ?? 0;
-                    const highlight = hand.gestureId === poseId && hand.state === "active";
-                    return (
-                      <div className="dev-score-row" key={poseId}>
-                        <span>{poseId}</span>
-                        <div className="dev-score-row__bar">
-                          <div
-                            className={`dev-score-row__fill${highlight ? " dev-score-row__fill--active" : ""}`}
-                            style={{ width: `${Math.max(0, Math.min(1, score)) * 100}%` }}
-                          />
-                        </div>
-                        <span style={{ textAlign: "right" }}>{score.toFixed(2)}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              ))}
+              {handHud.map((hand) => {
+                const rows = Object.entries(hand.scores)
+                  .filter(([, score]) => score > 0.02)
+                  .sort((a, b) => b[1] - a[1])
+                  .slice(0, 8);
+                return (
+                  <div
+                    key={`scores-${hand.handedness}`}
+                    className="dev-scores"
+                    aria-label={`${hand.handedness} gesture scores`}
+                  >
+                    {rows.length === 0 ? (
+                      <p className="dev-empty gm-mono" style={{ padding: 0 }}>
+                        {hand.handedness} · no significant scores
+                      </p>
+                    ) : (
+                      rows.map(([poseId, score]) => {
+                        const highlight = hand.gestureId === poseId && hand.state === "active";
+                        return (
+                          <div className="dev-score-row" key={poseId}>
+                            <span title={labelFor(poseId)}>{poseId}</span>
+                            <div className="dev-score-row__bar">
+                              <div
+                                className={`dev-score-row__fill${highlight ? " dev-score-row__fill--active" : ""}`}
+                                style={{ width: `${Math.max(0, Math.min(1, score)) * 100}%` }}
+                              />
+                            </div>
+                            <span style={{ textAlign: "right" }}>{score.toFixed(2)}</span>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                );
+              })}
             </>
           )}
           <hr className="gm-hairline" style={{ margin: "var(--gm-s4) 0" }} />

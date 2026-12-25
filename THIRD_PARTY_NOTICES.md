@@ -227,3 +227,22 @@ For files under tasks/cc/text/language_detector/custom_ops/utils/utf/
  * REPRESENTATION OR WARRANTY OF ANY KIND CONCERNING THE MERCHANTABILITY
  * OF THIS SOFTWARE OR ITS FITNESS FOR ANY PARTICULAR PURPOSE.
  */
+
+## Other Runtime Dependencies
+
+Bundled at build time; all use permissive licenses.
+
+| Package | Version | License |
+|---|---|---|
+| `react`, `react-dom` | 19.3.1 | MIT |
+| `three` | 0.187.0 | MIT |
+| `@react-three/fiber` | 9.8.2 | MIT |
+| `zustand` | 5.1.1 | MIT |
+| `@fontsource/space-grotesk` (Space Grotesk) | 5.3.1 | SIL Open Font License 1.1 |
+| `@fontsource/jetbrains-mono` (JetBrains Mono) | 5.3.1 | SIL Open Font License 1.1 |
+
+Development-only tools (Vite, TypeScript, ESLint, Vitest, Playwright, `@axe-core/playwright`) are not part of the deployed bundle.
+
+## Original Work
+
+All application source under `src/` and `scripts/`, plus the documentation under `docs/`, was written for GestuMotion. The gesture engine in `src/gesture/` is an original implementation of the heuristics described in the project docs; no code was copied from unlicensed reference repositories. Research references are listed in `docs/REFERENCES.md`.

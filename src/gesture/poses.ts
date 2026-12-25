@@ -35,7 +35,8 @@ export function scoreHandPoses(f: HandFeatures): PoseScores {
 
   const fourFingerCurl = mean(cIndex, cMiddle, cRing, cPinky);
   const allFingerCurl = geometricMean(cIndex, cMiddle, cRing, cPinky);
-  const closedFist = (0.5 * fourFingerCurl + 0.5 * allFingerCurl) * (0.75 + 0.25 * (1 - thumb));
+  // A pinch or neutral hand holds the thumb out, so an extended thumb must suppress the fist score.
+  const closedFist = (0.5 * fourFingerCurl + 0.5 * allFingerCurl) * (1 - 0.6 * thumb);
 
   const indexPoint =
     index * mean(cMiddle, cRing, cPinky) * pinchGate;

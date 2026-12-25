@@ -23,7 +23,7 @@ export function ConfidenceMeter({ score, enter, exit, state }: ConfidenceMeterPr
         <div
           className="confidence-meter__fill"
           data-state={state}
-          style={{ width: `${clamped * 100}%` }}
+          style={{ transform: `scaleX(${clamped})` }}
         />
         <div
           className="confidence-meter__tick confidence-meter__tick--exit"

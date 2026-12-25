@@ -33,17 +33,20 @@ export function Landing() {
   return (
     <div className="landing">
       <header className="landing__bar">
-        <span className="topbar__brand" aria-label="GestuMotion">
+        <span className="topbar__brand">
           <span className="topbar__mark" aria-hidden="true" />
           <span>GESTUMOTION</span>
         </span>
         <span className="topbar__spacer" />
+        <Button variant="ghost" size="sm" onClick={() => setView("gallery")}>
+          Experiences
+        </Button>
         <Button variant="ghost" size="sm" onClick={() => setView("workspace")}>
           Launch
         </Button>
       </header>
 
-      <main className="landing__main">
+      <main id="main-content" className="landing__main" tabIndex={-1}>
         <section>
           <p className="landing__eyebrow">Local-first gesture interaction</p>
           <h1 className="landing__title">

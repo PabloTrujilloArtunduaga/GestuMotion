@@ -18,7 +18,7 @@ export function ModalityToggle({ modality, active, loading, disabled, onToggle }
       type="button"
       className="modality-toggle"
       aria-pressed={active}
-      disabled={disabled || loading}
+      disabled={disabled}
       aria-busy={loading || undefined}
       onClick={() => onToggle?.(modality)}
     >

@@ -5,7 +5,7 @@ import { InspectorRail } from "../../components/InspectorRail";
 import { ModalityToggle } from "../../components/ModalityToggle";
 import { StageOverlay } from "../../components/StageOverlay";
 import { DEFAULT_GESTURE_CONFIG } from "../../gesture/stateMachine";
-import { POSE_LABELS } from "../../gesture/types";
+import { GESTURE_LABELS } from "../../gesture/types";
 import { useRuntime } from "../../state/runtimeContext";
 import { useUiStore } from "../../state/store";
 
@@ -23,11 +23,17 @@ export default function Workspace() {
   const cameraError = useUiStore((s) => s.cameraError);
   const noCameraMode = useUiStore((s) => s.noCameraMode);
   const handsTracked = useUiStore((s) => s.handsTracked);
+  const facesTracked = useUiStore((s) => s.facesTracked);
+  const poseTracked = useUiStore((s) => s.poseTracked);
   const activeGesture = useUiStore((s) => s.activeGesture);
+  const modalities = useUiStore((s) => s.modalities);
+  const modalityStatus = useUiStore((s) => s.modalityStatus);
+  const modalityError = useUiStore((s) => s.modalityError);
   const mirror = useUiStore((s) => s.mirror);
   const previewVisible = useUiStore((s) => s.previewVisible);
   const skeletonVisible = useUiStore((s) => s.skeletonVisible);
   const inspectorOpen = useUiStore((s) => s.inspectorOpen);
+  const qualityNotice = useUiStore((s) => s.qualityNotice);
 
   const setCameraState = useUiStore((s) => s.setCameraState);
   const setNoCameraMode = useUiStore((s) => s.setNoCameraMode);
@@ -151,10 +157,31 @@ export default function Workspace() {
     return null;
   })();
 
-  const gestureLabel = activeGesture ? POSE_LABELS[activeGesture.gestureId] : "—";
+  const gestureLabel = activeGesture ? GESTURE_LABELS[activeGesture.gestureId] : "—";
+  const entityLabel = activeGesture
+    ? activeGesture.handedness === "Both"
+      ? "Both hands"
+      : activeGesture.handedness === "Face"
+        ? "Face"
+        : activeGesture.handedness === "Body"
+          ? "Body"
+          : `${activeGesture.handedness} hand`
+    : "";
   const gestureMeta = activeGesture
-    ? `${activeGesture.handedness} hand · ${activeGesture.state}`
+    ? `${entityLabel} · ${activeGesture.state}`
     : "No gesture detected";
+  const modalityNote = (modality: "face" | "pose"): string | null => {
+    if (modalityStatus[modality] === "error") {
+      return `${modality === "face" ? "Face" : "Pose"} model failed: ${modalityError[modality] ?? "unknown error"}`;
+    }
+    if (modalityStatus[modality] === "pending" && modalities[modality]) {
+      return `${modality === "face" ? "Face" : "Pose"} loads when the camera starts.`;
+    }
+    if (modalityStatus[modality] === "unloaded" && modalities[modality]) {
+      return `${modality === "face" ? "Face" : "Pose"} unloaded after idle time. Start the camera to reload.`;
+    }
+    return null;
+  };
   const meterScore = activeGesture?.score ?? 0;
   const meterState = activeGesture?.state ?? "idle";
 
@@ -163,9 +190,20 @@ export default function Workspace() {
       <div className="stage">
         <canvas ref={canvasRef} className="stage__canvas" aria-label="Live camera preview and hand skeleton overlay" />
         {overlay}
-        {!overlay && cameraStatus === "live" && handsTracked === 0 ? (
+        {qualityNotice ? (
+          <div className="stage__quality" role="status">
+            {qualityNotice}
+          </div>
+        ) : null}
+        {!overlay &&
+        cameraStatus === "live" &&
+        handsTracked === 0 &&
+        facesTracked === 0 &&
+        !poseTracked ? (
           <div className="stage__hint" role="status">
-            Show your hand inside the frame to begin
+            {modalities.face || modalities.pose
+              ? "Show your hand, face, or body inside the frame to begin"
+              : "Show your hand inside the frame to begin"}
           </div>
         ) : null}
       </div>
@@ -195,16 +233,37 @@ export default function Workspace() {
           <h2 className="inspector__section-title">Modalities</h2>
           <div style={{ display: "flex", gap: "var(--gm-s2)", flexWrap: "wrap" }}>
             <ModalityToggle modality="hand" active disabled />
-            <span title="Face tracking is planned for a later release">
-              <ModalityToggle modality="face" active={false} disabled />
-            </span>
-            <span title="Pose tracking is planned for a later release">
-              <ModalityToggle modality="pose" active={false} disabled />
-            </span>
+            <ModalityToggle
+              modality="face"
+              active={modalities.face}
+              loading={modalityStatus.face === "loading" || modalityStatus.face === "pending"}
+              onToggle={() => runtime.setModality("face", !modalities.face)}
+            />
+            <ModalityToggle
+              modality="pose"
+              active={modalities.pose}
+              loading={modalityStatus.pose === "loading" || modalityStatus.pose === "pending"}
+              onToggle={() => runtime.setModality("pose", !modalities.pose)}
+            />
           </div>
           <p style={{ color: "var(--gm-ink-muted)", fontSize: "var(--gm-text-ui)" }}>
-            Hands tracked: <span className="gm-mono">{handsTracked} / 2</span>. Face and Pose
-            tracking are planned.
+            Hands tracked: <span className="gm-mono">{handsTracked} / 2</span> · Face:{" "}
+            <span className="gm-mono">{modalities.face ? (facesTracked > 0 ? "detected" : "none") : "off"}</span> ·
+            Pose: <span className="gm-mono">{modalities.pose ? (poseTracked ? "detected" : "none") : "off"}</span>
+          </p>
+          {modalityNote("face") ? (
+            <p style={{ color: "var(--gm-ink-muted)", fontSize: "var(--gm-text-ui)" }}>
+              {modalityNote("face")}
+            </p>
+          ) : null}
+          {modalityNote("pose") ? (
+            <p style={{ color: "var(--gm-ink-muted)", fontSize: "var(--gm-text-ui)" }}>
+              {modalityNote("pose")}
+            </p>
+          ) : null}
+          <p style={{ color: "var(--gm-ink-muted)", fontSize: "var(--gm-text-ui)" }}>
+            Face and Pose models load on demand only when you turn them on. Head gesture control
+            needs a neutral calibration in Settings.
           </p>
         </section>
 

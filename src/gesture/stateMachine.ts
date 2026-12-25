@@ -1,5 +1,5 @@
-import { HAND_POSES } from "./types";
-import type { GestureLifecycle, HandPoseId, PoseScores } from "./types";
+import { ALL_GESTURES } from "./types";
+import type { GestureId, GestureLifecycle } from "./types";
 
 export interface GestureConfig {
   enter: number;
@@ -19,65 +19,64 @@ export const DEFAULT_GESTURE_CONFIG: GestureConfig = {
 
 export type GestureTransitionType = "started" | "completed" | "cancelled";
 
-export interface GestureTransition {
+export type ScoreMap = Record<string, number>;
+
+export interface GestureTransition<T extends string = GestureId> {
   type: GestureTransitionType;
-  gestureId: HandPoseId;
+  gestureId: T;
   confidence: number;
   timestamp: number;
 }
 
-export interface GestureMachineState {
+export interface GestureMachineState<T extends string = GestureId> {
   state: GestureLifecycle;
   /** Active gesture, or the current candidate while in `candidate`. */
-  gestureId: HandPoseId | null;
+  gestureId: T | null;
   score: number;
-  scores: PoseScores;
+  scores: ScoreMap;
 }
 
-function emptyScores(): PoseScores {
-  const scores = {} as PoseScores;
-  for (const id of HAND_POSES) scores[id] = 0;
-  return scores;
-}
-
-function bestOf(scores: PoseScores): { id: HandPoseId; score: number } {
-  let bestId: HandPoseId = HAND_POSES[0];
-  let bestScore = -1;
-  for (const id of HAND_POSES) {
+function bestOf<T extends string>(scores: ScoreMap, ids: readonly T[]): { id: T; score: number } {
+  let bestId = ids[0] as T;
+  let bestScore = -Infinity;
+  for (const id of ids) {
     const s = scores[id] ?? 0;
     if (s > bestScore) {
       bestScore = s;
       bestId = id;
     }
   }
-  return { id: bestId, score: bestScore };
+  return { id: bestId, score: bestScore === -Infinity ? 0 : bestScore };
 }
 
 /**
- * Per-hand gesture lifecycle:
+ * Gesture lifecycle (static poses and dynamic motions share this pipeline):
  * IDLE → CANDIDATE (score ≥ enter) → ACTIVE (held ≥ debounceMs) → COOLDOWN (score < exit).
  * Tracking loss calls cancel() and never emits "completed".
  */
-export class GestureStateMachine {
+export class GestureStateMachine<T extends string = GestureId> {
   private lifecycle: GestureLifecycle = "idle";
-  private activeId: HandPoseId | null = null;
-  private candidateId: HandPoseId | null = null;
+  private activeId: T | null = null;
+  private candidateId: T | null = null;
   private candidateSince = 0;
   private cooldownUntil = 0;
   private activeScore = 0;
   private bestScore = 0;
-  private lastScores: PoseScores = emptyScores();
+  private lastScores: ScoreMap = {};
 
-  constructor(private config: GestureConfig = DEFAULT_GESTURE_CONFIG) {}
+  constructor(
+    private config: GestureConfig = DEFAULT_GESTURE_CONFIG,
+    private readonly knownIds: readonly T[] = ALL_GESTURES as unknown as readonly T[],
+  ) {}
 
   setConfig(config: GestureConfig): void {
     this.config = config;
   }
 
-  update(scores: PoseScores, timestamp: number): GestureTransition[] {
-    const transitions: GestureTransition[] = [];
+  update(scores: ScoreMap, timestamp: number): GestureTransition<T>[] {
+    const transitions: GestureTransition<T>[] = [];
     this.lastScores = scores;
-    const best = bestOf(scores);
+    const best = bestOf(scores, this.knownIds);
     this.bestScore = best.score;
 
     switch (this.lifecycle) {
@@ -106,7 +105,7 @@ export class GestureStateMachine {
           this.activeScore = best.score;
           transitions.push({
             type: "started",
-            gestureId: this.activeId,
+            gestureId: this.activeId as T,
             confidence: best.score,
             timestamp,
           });
@@ -122,12 +121,11 @@ export class GestureStateMachine {
         const activeScore = scores[activeId] ?? 0;
         this.activeScore = activeScore;
 
-        // Takeover: a competing pose must beat the active pose by `margin`.
-        const challenger = bestOf(scores);
+        // Takeover: a competing gesture must beat the active one by `margin`.
         if (
-          challenger.id !== activeId &&
-          challenger.score >= this.config.enter &&
-          challenger.score - activeScore >= this.config.margin
+          best.id !== activeId &&
+          best.score >= this.config.enter &&
+          best.score - activeScore >= this.config.margin
         ) {
           transitions.push({
             type: "completed",
@@ -137,7 +135,7 @@ export class GestureStateMachine {
           });
           this.activeId = null;
           this.lifecycle = "candidate";
-          this.candidateId = challenger.id;
+          this.candidateId = best.id;
           this.candidateSince = timestamp;
           break;
         }
@@ -167,12 +165,12 @@ export class GestureStateMachine {
   }
 
   /** Tracking loss, tab hidden, camera stop, or experience switch. */
-  cancel(timestamp: number): GestureTransition[] {
-    const transitions: GestureTransition[] = [];
+  cancel(timestamp: number): GestureTransition<T>[] {
+    const transitions: GestureTransition<T>[] = [];
     if (this.lifecycle === "active" && this.activeId) {
       transitions.push({
         type: "cancelled",
-        gestureId: this.activeId,
+        gestureId: this.activeId as T,
         confidence: this.activeScore,
         timestamp,
       });
@@ -186,7 +184,7 @@ export class GestureStateMachine {
     return transitions;
   }
 
-  getState(): GestureMachineState {
+  getState(): GestureMachineState<T> {
     const gestureId =
       this.lifecycle === "active"
         ? this.activeId

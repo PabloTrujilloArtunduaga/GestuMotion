@@ -23,6 +23,6 @@ Concrete, verifiable exit gates for GestuMotion releases.
 - [ ] Visual review passes *Optical Bench* anti-generic checklist (`DESIGN_DIRECTION.md`).
 
 ## Production Exit Gates (End of Phase 7)
-- [ ] CSP headers verified compatible with self-hosted WASM; `npm audit` clean of high/critical issues.
-- [ ] Optional Service Worker caches shell + models cleanly for offline launch.
-- [ ] `THIRD_PARTY_NOTICES.md` includes MediaPipe Apache-2.0 attribution; zero code copied from unlicensed reference repos.
+- [x] CSP headers verified compatible with self-hosted WASM; `npm audit` clean of high/critical issues. (Verified by `npm run test:production` and `npm audit`: 0 vulnerabilities.)
+- [x] Optional Service Worker caches shell + models cleanly for offline launch. (Verified by `npm run test:production`: 54 files cached, offline reload and Workspace launch pass.)
+- [x] `THIRD_PARTY_NOTICES.md` includes MediaPipe Apache-2.0 attribution; zero code copied from unlicensed reference repos.

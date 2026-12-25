@@ -14,6 +14,15 @@ export interface AppRuntime {
   enableCamera(deviceId?: string): Promise<void>;
   disableCamera(): void;
   setStageCanvas(canvas: HTMLCanvasElement | null): void;
+  /** Enables or disables optional Face/Pose tracking (model loads lazily). */
+  setModality(modality: "face" | "pose", enabled: boolean): void;
+  /** Starts the 1.5 s neutral head calibration (requires Face enabled). */
+  startHeadCalibration(): void;
+  /** Plays a synthetic landmark fixture through the engine without a camera. */
+  playFixture(name: string): Promise<void>;
+  stopFixture(): void;
+  /** Reloads saved gesture-to-action mappings from local IndexedDB. */
+  refreshActionMappings(): Promise<void>;
 }
 
 export const RuntimeContext = createContext<AppRuntime | null>(null);

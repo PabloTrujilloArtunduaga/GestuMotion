@@ -26,12 +26,13 @@ export function chainStraightness(points: readonly Vec3[], chain: readonly numbe
   return clamp01(direct / pathLength);
 }
 
+// Straightness → extension: fully straight ≈ 1.0, fully curled (fist) ≈ 0.64.
 const EXTENSION_REMAP: Record<FingerName, [number, number]> = {
-  thumb: [0.64, 0.86],
-  index: [0.62, 0.9],
-  middle: [0.62, 0.9],
-  ring: [0.62, 0.9],
-  pinky: [0.62, 0.9],
+  thumb: [0.68, 0.97],
+  index: [0.66, 0.99],
+  middle: [0.66, 0.99],
+  ring: [0.66, 0.99],
+  pinky: [0.66, 0.99],
 };
 
 /**
